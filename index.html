@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AAdvantage Miles Value Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #5b6676;
+      --border: #dde3ea;
+      --accent: #0078d2;   /* AA-ish blue */
+      --accent-dark: #005ea6;
+      --good: #1a7f37;
+      --ok: #9a6700;
+      --bad: #c0392b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 1.5rem 1rem;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 1.6rem; }
+    header p { margin: 0.25rem 0 0; opacity: 0.9; }
+    main {
+      max-width: 640px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+    }
+    .card h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+    label { display: block; font-weight: 600; margin: 0.75rem 0 0.25rem; }
+    .hint { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+    input[readonly] {
+      background: #eef1f5;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    input[readonly]:focus { outline: none; border-color: var(--border); }
+    .checkbox {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 400;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+      cursor: pointer;
+    }
+    .result {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #eef6fd;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .result .big { font-size: 2rem; font-weight: 700; color: var(--accent-dark); }
+    .result .sub { color: var(--muted); font-size: 0.9rem; }
+    /* Big "Use Points" / "Pay Cash" box */
+    .decision {
+      margin-top: 1rem;
+      padding: 1.25rem 1rem;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 2.25rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      background: #eef1f5;
+      color: var(--muted);
+      border: 2px dashed var(--border);
+      font-size: 1.1rem;
+    }
+    .decision.use-points {
+      background: var(--good);
+      color: #fff;
+      border: 2px solid var(--good);
+      font-size: 2.25rem;
+      box-shadow: 0 4px 14px rgba(26, 127, 55, 0.3);
+    }
+    .decision.pay-cash {
+      background: var(--bad);
+      color: #fff;
+      border: 2px solid var(--bad);
+      font-size: 2.25rem;
+      box-shadow: 0 4px 14px rgba(192, 57, 43, 0.3);
+    }
+    /* Explanation panel under the decision */
+    .explain {
+      margin-top: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: #f7f9fb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .explain-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .explain-cpm { font-size: 1.5rem; font-weight: 700; color: var(--accent-dark); margin: 0.15rem 0; }
+    .explain p { margin: 0.25rem 0 0; font-size: 0.92rem; }
+    .custom-row td { background: #fffbea; vertical-align: top; }
+    .custom-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+    .custom-inputs label {
+      margin: 0 0 0.2rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .custom-inputs input { padding: 0.45rem 0.5rem; font-size: 0.95rem; }
+    .custom-inputs input::placeholder { color: #9aa4b2; }
+    .custom-block { margin-top: 0.5rem; }
+    .field-help { margin: 0.35rem 0 0; }
+    @media (max-width: 520px) {
+      .custom-row td { display: block; }
+      .custom-inputs { grid-template-columns: 1fr; }
+    }
+
+    /* Valuation ranges table */
+    .range-summary {
+      margin: 0 0 1rem;
+      padding: 0.75rem 1rem;
+      background: #eef6fd;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .range-summary strong { color: var(--accent-dark); font-size: 1.2rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { padding: 0.55rem 0.4rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    td .note { display: block; font-size: 0.8rem; color: var(--muted); }
+    tr.default-row td { background: #f3f9ff; font-weight: 600; }
+    .beats { color: var(--good); font-weight: 600; }
+    .misses { color: var(--bad); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 1rem 1rem 2rem;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+/* ===== Theme: American Airlines-inspired (palette + clean UI; no logos/trademarks) ===== */
+:root{
+  --aa-blue:#0078d2; --aa-blue-dark:#00467f; --aa-navy:#0a2240; --aa-slate:#36495a;
+  --aa-red:#c30019; --aa-silver:#9da6ab; --aa-gray-bg:#f5f7f9; --aa-line:#d0dae0;
+  --bg:var(--aa-gray-bg); --card:#fff; --text:var(--aa-slate); --muted:#627886;
+  --border:var(--aa-line); --accent:var(--aa-blue); --accent-dark:var(--aa-blue-dark);
+  --good:var(--aa-blue); --bad:var(--aa-red);
+}
+body{font-family:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);}
+/* White top bar like the airline's site, navy title, blue rule underneath */
+header{background:#fff;color:var(--aa-navy);text-align:left;padding:1.1rem max(1rem,calc(50% - 320px));border-bottom:4px solid var(--aa-blue);box-shadow:0 2px 6px rgba(10,34,64,.08);}
+header h1{font-size:1.45rem;font-weight:700;color:var(--aa-navy);}
+header p{color:var(--muted);opacity:1;font-size:.95rem;}
+/* Navy hero band behind the first card */
+main{position:relative;}
+main::before{content:"";position:absolute;left:50%;transform:translateX(-50%);top:-1.5rem;width:100vw;height:170px;background:linear-gradient(180deg,var(--aa-navy),var(--aa-blue-dark));z-index:-1;}
+.card{border-radius:6px;border:1px solid var(--aa-line);box-shadow:0 4px 14px rgba(10,34,64,.10);padding:1.5rem;}
+.card h2{color:var(--aa-navy);font-size:1.2rem;font-weight:700;padding-bottom:.6rem;border-bottom:1px solid var(--aa-line);}
+label{color:var(--aa-slate);font-size:.9rem;}
+input[type="text"],input[type="number"]{border:1px solid var(--aa-silver);border-radius:4px;color:var(--aa-navy);font-size:1.05rem;}
+input:focus{outline:none;border-color:var(--aa-blue);box-shadow:0 0 0 3px rgba(0,120,210,.2);}
+input[readonly]{background:#eef2f5;color:var(--muted);}
+.result,.range-summary{background:#eaf4fc;border-left:4px solid var(--aa-blue);border-radius:4px;}
+.result .big,.range-summary strong,.explain-cpm{color:var(--aa-blue-dark);}
+/* Decision: AA-style rectangular buttons */
+.decision{border-radius:4px;font-weight:700;letter-spacing:.06em;background:#eef2f5;border:1px dashed var(--aa-silver);}
+.decision.use-points{background:var(--aa-blue);border:1px solid var(--aa-blue);color:#fff;box-shadow:0 4px 12px rgba(0,120,210,.35);}
+.decision.pay-cash{background:var(--aa-red);border:1px solid var(--aa-red);color:#fff;box-shadow:0 4px 12px rgba(195,0,25,.3);}
+.explain{background:#fff;border:1px solid var(--aa-line);border-radius:4px;}
+.explain-title{color:var(--aa-blue-dark);}
+th{color:var(--aa-slate);background:#eef2f5;}
+td,th{border-color:var(--aa-line);}
+.beats{color:var(--aa-blue);} .misses{color:var(--aa-red);}
+.custom-row td{background:#eaf4fc;}
+/* Navy footer like the airline's site */
+footer{max-width:none;background:var(--aa-navy);color:#c9d3dc;padding:1.5rem max(1rem,calc(50% - 320px)) 2rem;text-align:left;margin-top:1rem;}
+.custom-inputs{align-items:end;}
+
+
+    /* Small screens: keep cards inside the viewport and let the table shrink/scroll */
+    main > .card { min-width: 0; }
+    .custom-wrap { display: flex; gap: 1rem; align-items: flex-end; }
+    .custom-label { flex: 0 0 30%; align-self: flex-start; }
+    .custom-wrap .custom-inputs { flex: 1; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 520px) {
+      .card { padding: 1.1rem; }
+      table { font-size: .85rem; }
+      th, td { padding: .5rem .3rem; }
+      th { font-size: .68rem; }
+      .custom-row td { display: table-cell; }   /* undo the older stacked rule */
+      .custom-inputs > div, .custom-inputs input { min-width: 0; }
+      .custom-wrap { flex-direction: column; gap: .5rem; }
+      .custom-label { flex: none; width: auto; }
+      .custom-inputs { grid-template-columns: repeat(3, 1fr) !important; }
+    }
+
+    /* External research links */
+    .ext-link { color: var(--aa-blue); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .ext-link:hover { text-decoration: underline; }
+    .ext-icon { font-size: .8em; margin-left: 1px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* ===================== Guided tour ===================== */
+    html, body { overflow-x: hidden; }   /* the full-width navy band must never cause sideways scroll */
+    header { position: relative; }
+    .tour-launch {
+      position: absolute; right: max(1rem, calc(50% - 320px)); top: 50%; transform: translateY(-50%);
+      background: #fff; color: var(--aa-blue); border: 1px solid var(--aa-blue);
+      border-radius: 4px; padding: .45rem .8rem; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+    }
+    .tour-launch:hover { background: var(--aa-blue); color: #fff; }
+    @media (max-width: 560px) { .tour-launch { position: static; transform: none; margin-top: .6rem; } }
+
+    .tour-blocker { position: fixed; inset: 0; z-index: 1000; background: transparent; }
+    .tour-spot {
+      position: fixed; z-index: 1001; pointer-events: none; border-radius: 10px;
+      box-shadow: 0 0 0 9999px rgba(10, 34, 64, .62), 0 0 0 3px var(--aa-blue), 0 0 24px 6px rgba(0,120,210,.45);
+      transition: top .35s ease, left .35s ease, width .35s ease, height .35s ease, opacity .25s;
+    }
+    .tour-spot.centered { box-shadow: 0 0 0 9999px rgba(10, 34, 64, .62); }
+    .tour-lift { position: relative; z-index: 1002; }   /* lets the user type in the highlighted field */
+
+    .tour-bubble {
+      position: fixed; z-index: 1003; width: min(380px, calc(100vw - 24px));
+      background: #fff; color: var(--aa-slate); border-radius: 10px;
+      box-shadow: 0 18px 40px rgba(10,34,64,.35); border-top: 5px solid var(--aa-blue);
+      padding: 1rem 1.1rem .9rem; opacity: 0; transform: translateY(8px) scale(.98);
+      transition: opacity .25s ease, transform .25s ease, top .35s ease, left .35s ease;
+    }
+    .tour-bubble.show { opacity: 1; transform: none; }
+    .tour-close {
+      position: absolute; top: .45rem; right: .5rem; width: 28px; height: 28px; border-radius: 50%;
+      border: none; background: transparent; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer;
+    }
+    .tour-close:hover { background: #eef2f5; color: var(--aa-navy); }
+    .tour-head { padding-right: 1.5rem; }
+    .tour-head { display: flex; align-items: center; gap: .55rem; margin-bottom: .45rem; }
+    .tour-icon {
+      flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--aa-blue);
+      display: grid; place-items: center;
+    }
+    .tour-icon svg { width: 16px; height: 16px; fill: #fff; transform: rotate(45deg); }
+    .tour-kicker { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--aa-blue); }
+    .tour-title { font-size: 1.05rem; font-weight: 700; color: var(--aa-navy); line-height: 1.2; }
+    .tour-text { font-size: .95rem; line-height: 1.55; min-height: 3.2em; margin: 0; cursor: pointer; }
+    .tour-text b { color: var(--aa-blue-dark); }
+    .tour-caret {
+      display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: -2px;
+      background: var(--aa-blue); animation: tour-blink .9s steps(1) infinite;
+    }
+    @keyframes tour-blink { 50% { opacity: 0; } }
+    .tour-field { margin-top: .7rem; }
+    .tour-field-label { display: block; margin: 0 0 .25rem; font-size: .78rem; font-weight: 700; color: var(--aa-navy); }
+    .tour-field-box {
+      display: flex; align-items: center; border: 2px solid var(--aa-blue); border-radius: 6px; background: #fff;
+      box-shadow: 0 0 0 4px rgba(0,120,210,.12);
+    }
+    .tour-field-box:focus-within { box-shadow: 0 0 0 4px rgba(0,120,210,.25); }
+    .tour-prefix { padding-left: .7rem; font-size: 1.2rem; font-weight: 700; color: var(--aa-navy); }
+    .tour-prefix:empty { display: none; }
+    #tourInput {
+      flex: 1; min-width: 0; border: none; outline: none; box-shadow: none; background: transparent;
+      padding: .6rem .7rem; font: inherit; font-size: 1.2rem; font-weight: 700; color: var(--aa-navy);
+    }
+    #tourInput::placeholder { color: #a9b6c1; font-weight: 400; }
+    .tour-field.shake { animation: tour-shake .4s ease; }
+    @keyframes tour-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    .tour-links { margin-top: .5rem; font-size: .8rem; color: var(--muted); }
+    .tour-link { color: var(--aa-blue); font-weight: 600; text-decoration: none; }
+    .tour-link:hover { text-decoration: underline; }
+    .tour-hint.warn { color: var(--aa-red); font-weight: 600; }
+    .tour-live {
+      margin-top: .7rem; padding: .65rem .8rem; border-radius: 4px; text-align: center;
+      background: #eef2f5; color: var(--muted); border: 1px dashed var(--aa-silver);
+      transition: background-color .3s ease, color .3s ease, border-color .3s ease;
+    }
+    .tour-live.use { background: var(--aa-blue); border: 1px solid var(--aa-blue); color: #fff; }
+    .tour-live.pay { background: var(--aa-red); border: 1px solid var(--aa-red); color: #fff; }
+    .tour-live-verdict { font-size: 1.35rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; }
+    .tour-live-sub { font-size: .8rem; opacity: .9; margin-top: .1rem; }
+    .tour-live.pop { animation: tour-pop .35s ease; }
+    @keyframes tour-pop { 40% { transform: scale(1.05); } }
+    .tour-ghost { position: fixed; z-index: 1004; margin: 0; display: grid; place-content: center; box-shadow: 0 10px 30px rgba(10,34,64,.35); }
+    .tour-ghost.flying { transition: top .55s cubic-bezier(.5,0,.2,1), left .55s cubic-bezier(.5,0,.2,1), width .55s cubic-bezier(.5,0,.2,1), height .55s cubic-bezier(.5,0,.2,1); }
+    .tour-ghost.flying .tour-live-verdict { font-size: 2.25rem; transition: font-size .55s ease; }
+    .tour-ghost.landed { opacity: 0; transition: opacity .5s ease .15s; }
+    .tour-pulse { animation: tour-pulse .7s ease; }
+    @keyframes tour-pulse { 30% { transform: scale(1.03); } }
+    .tour-hint { font-size: .8rem; color: var(--muted); margin-top: .45rem; min-height: 1.1em; }
+    .tour-hint.ready { color: var(--aa-blue); font-weight: 600; }
+    .tour-foot { display: flex; align-items: center; justify-content: space-between; margin-top: .7rem; gap: .5rem; }
+    .tour-progress { flex: 1; height: 4px; background: #e3e9ee; border-radius: 99px; overflow: hidden; }
+    .tour-progress span { display: block; height: 100%; background: var(--aa-blue); transition: width .35s ease; }
+    .tour-btns { display: flex; gap: .4rem; }
+    .tour-btn {
+      font: inherit; font-size: .85rem; font-weight: 700; border-radius: 4px; padding: .45rem .85rem; cursor: pointer;
+      border: 1px solid var(--aa-blue); background: var(--aa-blue); color: #fff;
+    }
+    .tour-btn:disabled { background: #c9d3dc; border-color: #c9d3dc; cursor: not-allowed; }
+    .tour-btn.ghost { background: transparent; color: var(--muted); border-color: transparent; font-weight: 600; }
+    .tour-btn.ghost:hover { color: var(--aa-navy); }
+    @media (prefers-reduced-motion: reduce) {
+      .tour-spot, .tour-bubble { transition: none; }
+      .tour-caret { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AAdvantage Miles Value Calculator</h1>
+    <p>What are your American Airlines miles worth in dollars?</p>
+    <button class="tour-launch" id="tourLaunch" type="button">Take the tour</button>
+  </header>
+
+  <main>
+    <!-- Section 1: Miles -> Dollars -->
+    <section class="card">
+      <h2>1. Convert miles to dollars</h2>
+
+      <label for="miles">Number of miles</label>
+      <input id="miles" type="text" value="50,000" inputmode="numeric" autocomplete="off" />
+      <p class="hint field-help">
+        Not sure how many miles your trip costs? Search on <a class="ext-link" href="https://www.aa.com/booking/find-flights" target="_blank" rel="noopener noreferrer">aa.com<span class="ext-icon" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+        with <strong>Redeem miles</strong> checked to see the award price.
+      </p>
+
+      <div class="result">
+        <div class="big" id="dollarValue">$0.00</div>
+        <div class="sub" id="dollarSub"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Points vs Cash -->
+    <section class="card">
+      <h2>2. Points vs Cash - Which is a better deal?</h2>
+      <p class="hint">
+        Check <a class="ext-link" href="https://www.google.com/travel/flights" target="_blank" rel="noopener noreferrer">Google Flights<span class="ext-icon" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a> or <a class="ext-link" href="https://www.kayak.com/flights" target="_blank" rel="noopener noreferrer">Kayak<span class="ext-icon" aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a> for the lowest fare on any airline with similar times and stops,
+        not just American's price. Comparing against an overpriced fare makes miles look better than they are.
+      </p>
+
+      <label for="ticketPrice">Cheapest cash fare for this trip ($)
+        <span class="hint">— any airline</span>
+      </label>
+      <input id="ticketPrice" type="number" min="0" step="1" placeholder="e.g. 480" inputmode="decimal" />
+      <p class="hint field-help">Uses the miles from step 1 as the miles needed for the award ticket.</p>
+
+      <!-- The judgement call -->
+      <div class="decision" id="decision">Enter the cheapest fare</div>
+
+      <!-- The explanation -->
+      <div class="explain" id="explain">
+        <div class="explain-title">How we decided</div>
+        <div class="explain-cpm"><span id="redemptionCpm">—</span> <span class="hint">per mile</span></div>
+        <p id="explainText">
+          Enter the cheapest cash fare for this trip and we'll compare it to the miles from step 1.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: Valuation ranges -->
+    <section class="card">
+      <h2>How others value AAdvantage miles</h2>
+      <p class="hint">
+        Published valuations disagree, so here's the full spread applied to your miles.
+        Use it to decide which number you believe.
+      </p>
+
+      <div class="range-summary">
+        Your miles are worth roughly<br />
+        <strong id="rangeDollars">—</strong>
+        <div class="hint" id="rangeCents"></div>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th class="num">¢ / mile</th>
+            <th class="num">Dollar value</th>
+            <th class="num" id="beatsHeader">Use miles?</th>
+          </tr>
+        </thead>
+        <tbody id="valuationRows"></tbody>
+        <!-- Custom "what if" row: separate tbody so re-rendering the rows above doesn't wipe it -->
+        <tbody>
+          <tr class="custom-row">
+            <td colspan="4">
+              <div class="custom-wrap">
+              <div class="custom-label">Custom<span class="note">Try your own numbers. Blank = use your answers above</span></div>
+              <div class="custom-inputs">
+                <div>
+                  <label for="customCpm">¢ / mile</label>
+                  <input id="customCpm" type="number" min="0" step="0.05" inputmode="decimal" />
+                </div>
+                <div>
+                  <label for="customPrice">Cheapest fare ($)</label>
+                  <input id="customPrice" type="number" min="0" step="1" inputmode="decimal" />
+                </div>
+                <div>
+                  <label for="customMiles">Points</label>
+                  <input id="customMiles" type="text" inputmode="numeric" autocomplete="off" />
+                </div>
+              </div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="custom-block">
+        <div class="decision" id="customDecision">Enter the cheapest fare</div>
+        <div class="explain">
+          <div class="explain-title">How we decided</div>
+          <div class="explain-cpm"><span id="customRedemptionCpm">—</span> <span class="hint">per mile</span></div>
+          <p id="customExplainText"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    This calculator only compares the cash fare you enter against the miles needed for the award.
+    It does not look up fares, compare airlines, or check whether a price is typical for the route.
+    For a fair comparison, enter the cheapest fare on any airline for the same trip; if you enter a
+    single airline's higher price, a "Use Points" result may overstate the value of your miles.
+    Mile valuations are third-party estimates as of late 2026 and change over time.
+    Independent tool, not affiliated with or endorsed by American Airlines. AAdvantage is a trademark of American Airlines, Inc.
+  </footer>
+
+  <script>
+    // ---------- valuation data (update these as sources publish new numbers) ----------
+    // low/high are cents per mile. For single-number valuations, low === high.
+    const VALUATIONS = [
+      { source: "Bankrate",        low: 1.0,  high: 1.0,  note: "Conservative floor" },
+      { source: "Frequent Miler",  low: 1.4,  high: 1.4,  note: "Reasonable Redemption Value" },
+      { source: "Upgraded Points", low: 1.4,  high: 1.4,  note: "Oct 2026" },
+      { source: "The Points Guy",  low: 1.45, high: 1.45, note: "Monthly valuation, Nov 2026" },
+      { source: "NerdWallet",      low: 1.9,  high: 1.9,  note: "Main cabin study, Nov 2026" },
+      { source: "point.me",        low: 1.5,  high: 2.5,  note: "Typical range" },
+    ];
+
+    // Default = The Points Guy's valuation. To base the app on a different source,
+    // change DEFAULT_SOURCE to another "source" name from the list above.
+    const DEFAULT_SOURCE = "The Points Guy";
+    const DEFAULT_CPM = VALUATIONS.find((v) => v.source === DEFAULT_SOURCE).low;
+
+    // ---------- helpers ----------
+    const $ = (id) => document.getElementById(id);
+    // Strip commas before parsing so "50,000" reads as 50000
+    const num = (id) => parseFloat($(id).value.replace(/,/g, "")) || 0;
+    const money = (n) =>
+      n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+    const moneyRound = (n) =>
+      n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    const cents = (lo, hi) => (lo === hi ? `${lo}¢` : `${lo}–${hi}¢`);
+
+    // Adds thousands separators as the user types, keeping the cursor in place
+    function formatWithCommas(input) {
+      const raw = input.value;
+      const caret = input.selectionStart ?? raw.length;
+      const digitsBeforeCaret = raw.slice(0, caret).replace(/\D/g, "").length;
+
+      const digits = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+      const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      input.value = formatted;
+
+      let pos = 0, seen = 0;
+      while (pos < formatted.length && seen < digitsBeforeCaret) {
+        if (/\d/.test(formatted[pos])) seen++;
+        pos++;
+      }
+      input.setSelectionRange(pos, pos);
+    }
+
+    // ---------- Section 1 ----------
+    function updateDollarValue() {
+      const miles = num("miles");
+      const cpm = DEFAULT_CPM;
+      $("dollarValue").textContent = money((miles * cpm) / 100);
+      $("dollarSub").textContent = `${miles.toLocaleString()} miles × ${cpm}¢ per mile (${DEFAULT_SOURCE} valuation)`;
+    }
+
+    // ---------- Decision box (shared by step 2 and the custom block) ----------
+    // ids: { decision, cpm, text }  benchmark: cents per mile to compare against
+    // label: how to describe the benchmark in the explanation
+    function renderDecision(ids, { price, miles, benchmark }, label) {
+      const decisionEl = $(ids.decision);
+      const textEl = $(ids.text);
+
+      if (price <= 0 || miles <= 0) {
+        decisionEl.textContent = miles <= 0 ? "Enter miles in step 1" : "Enter the cheapest fare";
+        decisionEl.className = "decision";
+        $(ids.cpm).textContent = "—";
+        textEl.textContent = miles <= 0
+          ? "Enter your miles in step 1 to compare."
+          : "Enter the cheapest cash fare in step 2 to compare.";
+        return;
+      }
+      if (benchmark <= 0) {
+        decisionEl.textContent = "Enter a value";
+        decisionEl.className = "decision";
+        $(ids.cpm).textContent = "—";
+        textEl.textContent = "Enter a cents-per-mile value to compare against.";
+        return;
+      }
+
+      const cpm = (price / miles) * 100;
+      const milesValue = (miles * benchmark) / 100;
+      const usePoints = cpm >= benchmark;
+
+      decisionEl.textContent = usePoints ? "Use Points" : "Pay Cash";
+      decisionEl.className = "decision " + (usePoints ? "use-points" : "pay-cash");
+
+      $(ids.cpm).textContent = cpm.toFixed(2) + "¢";
+      textEl.innerHTML =
+        `Using miles instead of the cheapest ${money(price)} fare means spending ${miles.toLocaleString()} miles to save that cash, ` +
+        `which works out to <strong>${cpm.toFixed(2)}¢ per mile</strong>. ` +
+        `${label} <strong>${benchmark}¢</strong> each, ` +
+        `so those ${miles.toLocaleString()} miles are worth roughly ${money(milesValue)}. ` +
+        (usePoints
+          ? `You're getting more than that, so using points is the better deal.`
+          : `You'd be getting less than that, so you're better off paying cash and saving your miles for a better redemption.`);
+    }
+
+    // ---------- Section 2 ----------
+    function updateRedemption() {
+      renderDecision(
+        { decision: "decision", cpm: "redemptionCpm", text: "explainText" },
+        { price: num("ticketPrice"), miles: num("miles"), benchmark: DEFAULT_CPM },
+        `${DEFAULT_SOURCE} values miles at`
+      );
+    }
+
+    // ---------- Custom row (after point.me) ----------
+    // Any blank field falls back to the answers above:
+    //   ¢/mile -> default valuation, Cash price -> step 2, Points -> step 1
+    function updateCustom() {
+      const isBlank = (id) => $(id).value.trim() === "";
+
+      // Show the fallback values as placeholders so users see what's being used
+      $("customCpm").placeholder = DEFAULT_CPM;
+      $("customPrice").placeholder = num("ticketPrice") || "step 2";
+      $("customMiles").placeholder = num("miles") ? num("miles").toLocaleString() : "step 1";
+
+      const ownCpm = !isBlank("customCpm");
+      renderDecision(
+        { decision: "customDecision", cpm: "customRedemptionCpm", text: "customExplainText" },
+        {
+          benchmark: ownCpm ? num("customCpm") : DEFAULT_CPM,
+          price: isBlank("customPrice") ? num("ticketPrice") : num("customPrice"),
+          miles: isBlank("customMiles") ? num("miles") : num("customMiles"),
+        },
+        ownCpm ? "You value miles at" : `${DEFAULT_SOURCE} values miles at`
+      );
+    }
+
+    // ---------- Section 3 ----------
+    function updateRanges() {
+      const miles = num("miles");
+      const price = num("ticketPrice");
+      const ticketCpm = price > 0 && miles > 0 ? (price / miles) * 100 : null;
+
+      // Overall low/high across all sources
+      const lo = Math.min(...VALUATIONS.map((v) => v.low));
+      const hi = Math.max(...VALUATIONS.map((v) => v.high));
+      $("rangeDollars").textContent =
+        `${moneyRound((miles * lo) / 100)} – ${moneyRound((miles * hi) / 100)}`;
+      $("rangeCents").textContent = `${cents(lo, hi)} per mile across all sources`;
+
+      $("valuationRows").innerHTML = VALUATIONS.map((v) => {
+        const dollars =
+          v.low === v.high
+            ? moneyRound((miles * v.low) / 100)
+            : `${moneyRound((miles * v.low) / 100)}–${moneyRound((miles * v.high) / 100)}`;
+
+        // Would this ticket be a good use of miles by this source's standard?
+        let beats = `<span class="hint">—</span>`;
+        if (ticketCpm !== null) {
+          beats = ticketCpm >= v.low
+            ? `<span class="beats">Yes</span>`
+            : `<span class="misses">No</span>`;
+        }
+
+        return `
+          <tr class="${v.source === DEFAULT_SOURCE ? "default-row" : ""}">
+            <td>${v.source}<span class="note">${v.note}${v.source === DEFAULT_SOURCE ? " · used in steps 1 & 2" : ""}</span></td>
+            <td class="num">${cents(v.low, v.high)}</td>
+            <td class="num">${dollars}</td>
+            <td class="num">${beats}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    // ---------- wiring ----------
+    function updateAll() {
+      updateDollarValue();
+      updateRedemption();
+      updateRanges();
+      updateCustom();
+    }
+
+    $("miles").addEventListener("input", (e) => {
+      formatWithCommas(e.target);
+      updateAll();
+    });
+    $("ticketPrice").addEventListener("input", updateAll);
+    $("customCpm").addEventListener("input", updateCustom);
+    $("customPrice").addEventListener("input", updateCustom);
+    $("customMiles").addEventListener("input", (e) => {
+      formatWithCommas(e.target);
+      updateCustom();
+    });
+
+    // ---------- init ----------
+    updateAll();
+
+    // ===================== Guided tour =====================
+    // Spotlights each part of the page, types out instructions, and lets the user
+    // fill in the real fields as they go. Runs automatically on a first visit.
+    const Tour = (() => {
+      const SEEN_KEY = "aaMilesTourSeen";
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const fmtMiles = () => num("miles").toLocaleString();
+      const plane = '<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+
+      // Each step: target (selector or null for a centred bubble), title, text (string or function),
+      // optional input + valid() to require an answer before moving on.
+      const STEPS = [
+        {
+          target: null, kicker: "Welcome aboard", title: "Spend miles or pay cash?",
+          text: "In about a minute you'll know what your AAdvantage miles are worth, and whether this trip is a good use of them. I'll walk you through it, one step at a time.",
+          next: "Let's go",
+        },
+        {
+          target: "#miles", input: "#miles", field: { label: "Miles for the award ticket", placeholder: "e.g. 60,000", commas: true }, linkIntro: "Don't know yet?", links: [["Look it up on aa.com", "https://www.aa.com/booking/find-flights"]], kicker: "Step 1 of 2", title: "How many miles?",
+          text: "How many miles does this award ticket cost? Type it below.",
+          valid: () => num("miles") > 0,
+          waiting: "Type your miles first, then press Next",
+        },
+        {
+          target: "#dollarValue", typewriter: true, kicker: "Result", title: "Here's your price tag",
+          text: () => `Your <b>${fmtMiles()}</b> miles are worth about <b>${money((num("miles") * DEFAULT_CPM) / 100)}</b>, using ${DEFAULT_SOURCE}'s valuation of <b>${DEFAULT_CPM}¢</b> per mile.`,
+        },
+        {
+          target: "#ticketPrice", input: "#ticketPrice", live: true, field: { label: "Cheapest cash fare ($)", placeholder: "e.g. 480", prefix: "$" }, linkIntro: "Find it on", links: [["Google Flights", "https://www.google.com/travel/flights"], ["Kayak", "https://www.kayak.com/flights"]], kicker: "Step 2 of 2", title: "Now the cash fare",
+          text: "What's the cheapest cash fare for the same trip, on any airline? Type it below and watch the verdict update.",
+          valid: () => num("ticketPrice") > 0,
+          waiting: "Type the fare first, then press Next",
+        },
+        {
+          target: "#decision", typewriter: true, kicker: "The verdict", title: () => (num("ticketPrice") / num("miles")) * 100 >= DEFAULT_CPM ? "Points win this one" : "Cash wins this one",
+          text: () => {
+            const cpm = ((num("ticketPrice") / num("miles")) * 100).toFixed(2);
+            return cpm >= DEFAULT_CPM
+              ? `Each mile would save you <b>${cpm}¢</b>, which beats the <b>${DEFAULT_CPM}¢</b> benchmark. Book it with miles.`
+              : `Each mile would only save you <b>${cpm}¢</b>, below the <b>${DEFAULT_CPM}¢</b> benchmark. Pay cash and keep your miles for a better trip.`;
+          },
+        },
+        {
+          target: "#explain", kicker: "Show your work", title: "The math, in plain English",
+          text: "Every verdict comes with a receipt. This box shows exactly how we got there, so you never have to take our word for it.",
+        },
+        {
+          target: "table", kicker: "Second opinions", title: "Not everyone agrees",
+          text: "Experts value miles differently. This table shows what your miles are worth by each source, and whether this fare clears each one's bar.",
+          scroll: "start",
+        },
+        {
+          target: ".custom-row", place: "above", lift: "#customCpm, #customPrice, #customMiles", kicker: "Play “what if”", title: "Try your own numbers",
+          text: "Test a different fare, more miles, or your own valuation. Anything left blank uses your answers above, and the verdict below updates instantly.",
+        },
+        {
+          target: null, kicker: "All set", title: "You're cleared for takeoff",
+          text: "That's everything. You can replay this tour anytime with the button at the top. Happy travels!",
+          next: "Start calculating",
+        },
+      ];
+
+      let spotOverride = null, flying = false;   // lets the spotlight move ahead of the bubble during transitions
+      let i = 0, active = false, typingDone = true, finishTyping = null, startTimer = 0, raf = 0, el = {}, lifted = [];
+
+      function build() {
+        el.blocker = Object.assign(document.createElement("div"), { className: "tour-blocker" });
+        el.spot = Object.assign(document.createElement("div"), { className: "tour-spot" });
+        el.bubble = Object.assign(document.createElement("div"), { className: "tour-bubble" });
+        el.bubble.setAttribute("role", "dialog");
+        el.bubble.setAttribute("aria-live", "polite");
+        el.bubble.innerHTML = `
+          <button class="tour-close" data-act="skip" type="button" aria-label="Skip tour" title="Skip tour (Esc)">&times;</button>
+          <div class="tour-head">
+            <div class="tour-icon">${plane}</div>
+            <div><div class="tour-kicker"></div><div class="tour-title"></div></div>
+          </div>
+          <p class="tour-text"></p>
+          <div class="tour-field" hidden>
+            <label class="tour-field-label" for="tourInput"></label>
+            <div class="tour-field-box"><span class="tour-prefix"></span><input id="tourInput" autocomplete="off" /></div>
+          </div>
+          <div class="tour-links" hidden></div>
+          <div class="tour-live" hidden></div>
+          <div class="tour-hint"></div>
+          <div class="tour-foot">
+            <div class="tour-progress"><span></span></div>
+            <div class="tour-btns">
+              <button class="tour-btn ghost" data-act="back" type="button" title="Back (Shift+Enter)">Back</button>
+              <button class="tour-btn" data-act="next" type="button">Next</button>
+            </div>
+          </div>`;
+        document.body.append(el.blocker, el.spot, el.bubble);
+        el.text = el.bubble.querySelector(".tour-text");
+        el.hint = el.bubble.querySelector(".tour-hint");
+        el.live = el.bubble.querySelector(".tour-live");
+        el.links = el.bubble.querySelector(".tour-links");
+        el.field = el.bubble.querySelector(".tour-field");
+        el.input = el.bubble.querySelector("#tourInput");
+        // The bubble's own field mirrors the real one on the page
+        el.input.addEventListener("input", () => {
+          const s = STEPS[i];
+          if (!s.input) return;
+          if (s.field.commas) formatWithCommas(el.input);
+          document.querySelector(s.input).value = el.input.value;
+          updateAll();
+          el.field.classList.remove("shake");
+        });
+        el.next = el.bubble.querySelector('[data-act="next"]');
+        el.skip = el.bubble.querySelector('[data-act="skip"]');
+        el.back = el.bubble.querySelector('[data-act="back"]');
+        el.back.addEventListener("click", back);
+        el.next.addEventListener("click", next);
+        el.skip.addEventListener("click", end);
+        el.text.addEventListener("click", () => finishTyping && finishTyping());
+      }
+
+      // Shows the bubble text. Only steps marked typewriter: true (the result bubbles)
+      // type out character by character; the rest appear instantly. Keeps <b> tags intact.
+      function typeOut(container, html, done, animate) {
+        container.innerHTML = html;
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) nodes.push({ node: walker.currentNode, full: walker.currentNode.textContent });
+        if (reduceMotion || !animate) { done(); return () => {}; }
+        nodes.forEach((n) => (n.node.textContent = ""));
+        const caret = Object.assign(document.createElement("span"), { className: "tour-caret" });
+        let n = 0, c = 0, timer;
+        const tick = () => {
+          if (n >= nodes.length) { caret.remove(); done(); return; }
+          const cur = nodes[n];
+          if (!cur.node.parentNode) return;   // step changed underneath us
+          cur.node.textContent = cur.full.slice(0, ++c);
+          cur.node.parentNode.insertBefore(caret, cur.node.nextSibling);
+          const ch = cur.full[c - 1];
+          if (c >= cur.full.length) { n++; c = 0; }
+          timer = setTimeout(tick, /[.!?]/.test(ch) ? 260 : /[,—]/.test(ch) ? 120 : 14 + Math.random() * 16);
+        };
+        tick();
+        return () => { clearTimeout(timer); nodes.forEach((x) => (x.node.textContent = x.full)); caret.remove(); done(); };
+      }
+
+      function updateHint() {
+        const s = STEPS[i];
+        if (!s.valid) { el.hint.textContent = ""; el.next.disabled = false; return; }
+        const ok = s.valid();
+        el.next.disabled = false;
+        if (ok) { el.hint.textContent = "Looks good. Press Next or Enter"; el.hint.classList.remove("warn"); }
+        else if (!el.hint.classList.contains("warn")) el.hint.textContent = "";
+        el.hint.classList.toggle("ready", ok);
+      }
+
+      function show(idx) {
+        i = idx;
+        const s = STEPS[i];
+        lifted.forEach((n) => n.classList.remove("tour-lift"));
+        lifted = [];
+        el.bubble.classList.remove("show");
+
+        const target = s.target && document.querySelector(s.target);
+        if (target) {
+          if (s.field) {
+            // Question steps have a taller bubble: park the target near the top so the bubble fits below it
+            const y = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.16;
+            window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? "auto" : "smooth" });
+          } else {
+            target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: s.scroll || "center" });
+          }
+          // Raise the step's fields above the dimmed overlay so they can be clicked and typed in
+          const liftSel = [s.input, s.lift].filter(Boolean).join(",");
+          if (liftSel) document.querySelectorAll(liftSel).forEach((n) => { n.classList.add("tour-lift"); lifted.push(n); });
+        }
+        // Focus the step's field right away (or nothing), so typing never lands in the wrong box
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if (s.input) setTimeout(focusField, target ? 400 : 0);
+
+        const val = (v) => (typeof v === "function" ? v() : v);
+        el.bubble.querySelector(".tour-kicker").textContent = val(s.kicker);
+        el.bubble.querySelector(".tour-title").textContent = val(s.title);
+        el.next.textContent = s.next || (i === STEPS.length - 1 ? "Done" : "Next");
+        el.skip.style.visibility = i === STEPS.length - 1 ? "hidden" : "visible";
+        el.back.style.visibility = i === 0 ? "hidden" : "visible";
+        el.bubble.querySelector(".tour-progress span").style.width = `${((i + 1) / STEPS.length) * 100}%`;
+        el.hint.textContent = "";
+        el.hint.classList.remove("warn", "ready");
+        el.next.disabled = false;
+        el.live.hidden = !s.live;
+        el.field.hidden = !s.field;
+        if (s.field) {
+          el.field.querySelector(".tour-field-label").textContent = s.field.label;
+          el.field.querySelector(".tour-prefix").textContent = s.field.prefix || "";
+          el.input.placeholder = s.field.placeholder;
+          el.input.inputMode = s.field.commas ? "numeric" : "decimal";
+          el.input.value = document.querySelector(s.input).value;
+        }
+        // Research links (open in a new tab; the tour waits here until the user comes back)
+        el.links.hidden = !s.links;
+        el.links.innerHTML = s.links
+          ? `${s.linkIntro} ` + s.links.map(([label, url]) =>
+              `<a class="tour-link" href="${url}" target="_blank" rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`).join(" · ")
+          : "";
+        // After opening a link, put the cursor back in the step's field
+        el.links.querySelectorAll("a").forEach((a) => a.addEventListener("click", refocusInput));
+
+        // Mark the step as "typing" immediately so quick Enter presses can't skip ahead
+        clearTimeout(startTimer);
+        typingDone = false; finishTyping = null;
+        startTimer = setTimeout(() => {
+          el.bubble.classList.add("show");
+          finishTyping = typeOut(el.text, val(s.text), () => {
+            typingDone = true; finishTyping = null;
+            updateHint();
+          }, !!s.typewriter);
+        }, target ? 380 : 120);
+      }
+
+      // Keeps the spotlight and bubble glued to the target while the page scrolls or resizes.
+      function follow() {
+        if (!active) return;
+        const s = STEPS[i];
+        const target = spotOverride || (s.target && document.querySelector(s.target));
+        const bw = el.bubble.offsetWidth, bh = el.bubble.offsetHeight;
+        const vw = window.innerWidth, vh = window.innerHeight, pad = 8, gap = 14;
+
+        if (!target) {
+          el.spot.classList.add("centered");
+          Object.assign(el.spot.style, { top: `${vh / 2}px`, left: `${vw / 2}px`, width: "0px", height: "0px" });
+          Object.assign(el.bubble.style, { top: `${(vh - bh) / 2}px`, left: `${(vw - bw) / 2}px` });
+        } else {
+          el.spot.classList.remove("centered");
+          const r = target.getBoundingClientRect();
+          Object.assign(el.spot.style, {
+            top: `${r.top - pad}px`, left: `${r.left - pad}px`,
+            width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px`,
+          });
+          let top;
+          if (s.place === "above" && r.top - pad - gap - bh > 0) top = r.top - pad - gap - bh;   // preferred: above
+          else if (r.bottom + pad + gap + bh < vh) top = r.bottom + pad + gap;      // below
+          else if (r.top - pad - gap - bh > 0) top = r.top - pad - gap - bh;       // above
+          else top = vh - bh - 12;                                                  // pinned to bottom
+          const left = Math.min(Math.max(12, r.left + r.width / 2 - bw / 2), vw - bw - 12);
+          Object.assign(el.bubble.style, { top: `${top}px`, left: `${left}px` });
+        }
+        if (STEPS[i].valid && typingDone) updateHint();
+        updateLive();
+        if (s.field && document.activeElement !== el.input) {
+          const real = document.querySelector(s.input).value;
+          if (el.input.value !== real) el.input.value = real;
+        }
+        raf = requestAnimationFrame(follow);
+      }
+
+      // Live verdict pill inside the fare bubble: changes as the user types the fare
+      let liveKey = "";
+      function updateLive() {
+        if (!STEPS[i].live) return;
+        const price = num("ticketPrice"), miles = num("miles");
+        let key, html;
+        if (price > 0 && miles > 0) {
+          const cpm = (price / miles) * 100;
+          const use = cpm >= DEFAULT_CPM;
+          key = (use ? "use" : "pay") + cpm.toFixed(2);
+          html = `<div class="tour-live-verdict">${use ? "Use Points" : "Pay Cash"}</div>
+                  <div class="tour-live-sub">${cpm.toFixed(2)}¢ per mile vs ${DEFAULT_CPM}¢ benchmark</div>`;
+          el.live.className = "tour-live " + (use ? "use" : "pay");
+        } else {
+          key = "empty";
+          html = `<div class="tour-live-verdict">Your verdict</div><div class="tour-live-sub">appears here as you type</div>`;
+          el.live.className = "tour-live";
+        }
+        if (key !== liveKey) {
+          // little "pop" whenever the verdict flips between Use Points and Pay Cash
+          if (liveKey && liveKey.slice(0, 3) !== key.slice(0, 3) && key !== "empty") {
+            el.live.classList.remove("pop"); void el.live.offsetWidth; el.live.classList.add("pop");
+          }
+          el.live.innerHTML = html; liveKey = key;
+        }
+      }
+
+      // Transition: the live verdict pill flies out of the bubble and lands on the
+      // real verdict box on the page, then the verdict bubble takes over.
+      function flyToVerdict() {
+        const decision = $("decision");
+        if (reduceMotion) { show(i + 1); return; }
+        typingDone = false;                       // block Enter while the animation runs
+        flying = true;
+        const r0 = el.live.getBoundingClientRect();
+        const ghost = el.live.cloneNode(true);
+        ghost.classList.add("tour-ghost");
+        Object.assign(ghost.style, { top: `${r0.top}px`, left: `${r0.left}px`, width: `${r0.width}px`, height: `${r0.height}px` });
+        document.body.append(ghost);
+        el.bubble.classList.remove("show");
+        spotOverride = decision;                  // spotlight glides to the verdict box with the pill
+        decision.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => {
+          if (!active) { ghost.remove(); flying = false; return; }   // tour was skipped mid-flight
+          const r1 = decision.getBoundingClientRect();
+          ghost.classList.add("flying");
+          Object.assign(ghost.style, { top: `${r1.top}px`, left: `${r1.left}px`, width: `${r1.width}px`, height: `${r1.height}px` });
+          setTimeout(() => {
+            if (!active) { ghost.remove(); flying = false; return; }
+            ghost.classList.add("landed");
+            decision.classList.add("tour-pulse");
+            spotOverride = null;
+            flying = false;
+            show(i + 1);
+            setTimeout(() => { ghost.remove(); decision.classList.remove("tour-pulse"); }, 700);
+          }, 560);
+        }, 420);
+      }
+
+      // Go back one step. Answers already typed are kept, so users can just fix them.
+      function back() {
+        if (flying || i === 0) return;
+        clearTimeout(startTimer);
+        finishTyping && finishTyping();
+        show(i - 1);
+      }
+
+      function next() {
+        if (flying) return;
+        if (!typingDone) { finishTyping && finishTyping(); return; }
+        if (STEPS[i].valid && !STEPS[i].valid()) { nudge(); return; }
+        if (STEPS[i].live && STEPS[i + 1] && STEPS[i + 1].target === "#decision") { flyToVerdict(); return; }
+        if (i < STEPS.length - 1) show(i + 1); else end();
+      }
+
+      function focusField() {
+        if (!active || !STEPS[i].field) return;
+        el.input.focus({ preventScroll: true });
+        if (el.input.value) el.input.select();   // coming back to fix an answer: retyping replaces it
+      }
+      function refocusInput() { if (active && STEPS[i].field) setTimeout(focusField, 0); }
+
+      // Pressing Next without an answer: shake the field and say what's needed
+      function nudge() {
+        el.field.classList.remove("shake"); void el.field.offsetWidth; el.field.classList.add("shake");
+        el.hint.textContent = STEPS[i].waiting;
+        el.hint.classList.remove("ready");
+        el.hint.classList.add("warn");
+        focusField();
+      }
+      // Coming back from the Google Flights / Kayak / aa.com tab: resume typing in the field
+      window.addEventListener("focus", refocusInput);
+
+      function onKey(e) {
+        if (!active) return;
+        if (e.key === "Escape") end();
+        else if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); back(); }
+        else if (e.key === "Enter") { e.preventDefault(); next(); }
+      }
+
+      function start() {
+        if (active) return;
+        if (!el.bubble) build();
+        // Clear the two main inputs so users enter their own numbers
+        $("miles").value = ""; $("ticketPrice").value = "";
+        updateAll();
+        active = true;
+        [el.blocker, el.spot, el.bubble].forEach((n) => (n.style.display = ""));
+        document.addEventListener("keydown", onKey);
+        show(0);
+        raf = requestAnimationFrame(follow);
+      }
+
+      function end() {
+        active = false;
+        spotOverride = null;
+        clearTimeout(startTimer);
+        cancelAnimationFrame(raf);
+        finishTyping && finishTyping();
+        lifted.forEach((n) => n.classList.remove("tour-lift"));
+        [el.blocker, el.spot, el.bubble].forEach((n) => (n.style.display = "none"));
+        el.bubble.classList.remove("show");
+        document.removeEventListener("keydown", onKey);
+        if (!num("miles")) { $("miles").value = "50,000"; updateAll(); }   // never leave step 1 empty
+        try { localStorage.setItem(SEEN_KEY, "1"); } catch (e) {}
+      }
+
+      function firstVisit() {
+        try { return !localStorage.getItem(SEEN_KEY); } catch (e) { return false; }
+      }
+
+      return { start, firstVisit };
+    })();
+
+    $("tourLaunch").addEventListener("click", Tour.start);
+    if (Tour.firstVisit()) setTimeout(Tour.start, 500);
+  </script>
+</body>
+</html>
