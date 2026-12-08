@@ -1034,6 +1034,8 @@ footer{max-width:none;background:var(--aa-navy);color:#c9d3dc;padding:1.5rem max
         document.removeEventListener("keydown", onKey);
         if (!num("miles")) { $("miles").value = "50,000"; updateAll(); }   // never leave step 1 empty
         try { localStorage.setItem(SEEN_KEY, "1"); } catch (e) {}
+        // Finish back at the top of the page, ready to use
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
       }
 
       function firstVisit() {
